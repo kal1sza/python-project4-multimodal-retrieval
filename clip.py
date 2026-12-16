@@ -37,18 +37,20 @@ class CLIP:
         transposed = texts.T
 
         # Step 2: Multiply images [N,512] by texts [512,M] to obtain cosine scores. [TODO-08]
-        raise NotImplementedError("TODO-08 Step 2")
+        # 两边都是单位向量，点积就是余弦相似度：scores[i,j] = 第 i 张图与第 j 段文字。
+        return images @ transposed
 
     def contrastive_loss(self, images, texts):
         """TODO-09: Average image-to-text/text-to-image cross-entropy for B pairs."""
         # Step 1: Compute paired-batch cosine similarities; [B,B]. [TODO-09]
-        raise NotImplementedError("TODO-09 Step 1")
+        # 第 i 张图与第 i 段文字是一对：对角线是正确配对，同一行的其余位置是同批负例。
+        cosine = self.similarity(images, texts)
 
         # Step 2: Exponentiate the learned inverse-temperature parameter. (provided)
         scale = np.exp(self.weights['logit_scale'])
 
         # Step 3: Multiply cosine scores by this scale to obtain logits; [B,B]. [TODO-09]
-        raise NotImplementedError("TODO-09 Step 3")
+        logits = cosine * scale
 
         # Step 4: Process both retrieval directions (loop scaffold provided).
         # For either direction, row i's correct candidate is column i.
@@ -59,17 +61,18 @@ class CLIP:
             shifted = direction - row_max
 
             # Step 6: Exponentiate, then sum over candidates in each row; [B]. [TODO-09]
-            raise NotImplementedError("TODO-09 Step 6")
+            sums = np.exp(shifted).sum(axis=1)
 
             # Step 7: Use standard-library log(sum) minus the correct-pair logit. [TODO-09]
             # -log(p_correct) = log(sum(exp(shifted))) - shifted[i,i].
-            raise NotImplementedError("TODO-09 Step 7")
+            row_losses = [math.log(float(sums[i])) - float(shifted[i, i]) for i in range(len(sums))]
 
             # Step 8: Average row losses for this retrieval direction. [TODO-09]
-            raise NotImplementedError("TODO-09 Step 8")
+            losses.append(sum(row_losses) / len(row_losses))
 
         # Step 9: Average the two directions and return a Python scalar. [TODO-09]
-        raise NotImplementedError("TODO-09 Step 9")
+        # 图→文、文→图两个方向取平均（对称 CLIP 目标），返回 Python float。
+        return float((losses[0] + losses[1]) / 2)
 
     def rank(self, scores):
         """Provided: Rank candidates using Python's stable basic list sorting."""

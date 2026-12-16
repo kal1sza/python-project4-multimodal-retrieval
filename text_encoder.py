@@ -28,21 +28,30 @@ class TextEncoder:
 
         # Step 2: Run all 12 Transformer layers, hiding future tokens. [TODO-07]
         # This actual OpenCLIP tower uses causal attention without a padding mask.
-        raise NotImplementedError("TODO-07 Step 2")
+        # 文本塔复用 TransformerBlock（8 个头）并打开因果掩码：第 i 个 token 只能看到 0..i。
+        for block in self.blocks:
+            x = block(x, causal=True)
 
         # Step 3: Apply feature normalization to all output tokens; [B,77,512]. (provided)
         x = self.post_norm(x)
 
         # Step 4: Locate the first EOT=49407 token for each sample; [B]. [TODO-07]
         # EOT is the largest token ID; a basic loop also handles EOT inside user text.
-        raise NotImplementedError("TODO-07 Step 4")
+        # 逐行找第一个 EOT（49407）：因果注意力下它已“读完”整句，用它代表整段文字。
+        # 与 OpenCLIP 的 argmax 相同，取第一次出现的位置；没有 EOT 的输入退回最大 ID 的位置。
+        positions = []
+        for row in tokens:
+            ids = row.tolist()
+            positions.append(ids.index(49407) if 49407 in ids else int(row.argmax()))
+        positions = np.array(positions, dtype='int64')
 
         # Step 5: Slice one EOT vector per sample, then stack; [B,512]. [TODO-07]
-        raise NotImplementedError("TODO-07 Step 5")
+        # 每个样本取出 EOT 位置的那一行 [512]，再堆叠成 [B,512]。
+        pooled = np.stack([x[index, position] for index, position in enumerate(positions)])
 
         # Step 6: Project pooled vectors into the shared space; [B,512]. [TODO-07]
         # text_projection is [in,out]; do NOT transpose it.
-        raise NotImplementedError("TODO-07 Step 6")
+        output = pooled @ self.projection
 
         # Step 7: Sum squared features, then take sqrt for row lengths; [B,1]. (provided)
         squared = output * output
