@@ -1,0 +1,13 @@
+# 课程包里的大文件：从课程包复制到仓库根目录即可（见 README）
+/openclip.npz
+/data.csv
+
+# 本地虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+
+# 运行时生成：图文库（build_gallery.py 重建）、网页上传的临时文件、test.py --output 的导出
+/gallery/
+/uploads/
+/results/query-export/
