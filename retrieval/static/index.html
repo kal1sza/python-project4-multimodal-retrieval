@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NumPy CLIP · 图文检索</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%224%22 fill=%22%231b64be%22/%3E%3Crect x=%224%22 y=%229%22 width=%222%22 height=%223%22 fill=%22white%22/%3E%3Crect x=%227%22 y=%224%22 width=%222%22 height=%228%22 fill=%22white%22/%3E%3Crect x=%2210%22 y=%227%22 width=%222%22 height=%225%22 fill=%22white%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>NumPy CLIP <span>·</span> 图文检索</h1>
+      <p>输入英文或上传图片，在自己的图文库里找最相近的图片和文字。</p>
+    </div>
+    <div class="status" id="status">正在读取图文库…</div>
+  </header>
+
+  <nav class="views" role="tablist">
+    <button class="view-tab on" data-view="search" role="tab">检索</button>
+    <button class="view-tab" data-view="gallery" role="tab">图文库</button>
+  </nav>
+
+  <!-- 检索页：左边输入查询，右边显示分数图和排序结果 -->
+  <section class="layout" id="view-search">
+    <aside class="card query">
+      <h2>查询</h2>
+      <div class="seg" role="tablist">
+        <button class="mode on" data-mode="text" type="button">文字搜图</button>
+        <button class="mode" data-mode="image" type="button">图片搜文</button>
+      </div>
+
+      <div id="text-pane">
+        <label class="label" for="text-input">英文描述</label>
+        <textarea id="text-input" rows="4" maxlength="1000" placeholder="例如：a panda"></textarea>
+        <div class="chips">
+          <span>试试：</span>
+          <button type="button" class="chip">a panda</button>
+          <button type="button" class="chip">ice cream</button>
+          <button type="button" class="chip">a basketball player</button>
+          <button type="button" class="chip">a museum exhibition</button>
+          <button type="button" class="chip">a person riding a bicycle</button>
+        </div>
+      </div>
+
+      <div id="image-pane" hidden>
+        <label class="drop" id="drop">
+          <input type="file" id="image-input" accept="image/*">
+          <span class="drop-title">选择图片，或拖到这里</span>
+          <span class="drop-hint">JPEG、PNG 等，最大 8 MB</span>
+          <img id="preview" alt="" hidden>
+          <span class="drop-name" id="image-name"></span>
+        </label>
+        <p class="hint">查询图片只在内存中处理，不会存进图文库。</p>
+      </div>
+
+      <div class="topk">
+        <label for="top-k">每类显示前</label>
+        <select id="top-k">
+          <option>3</option><option selected>5</option><option>10</option>
+        </select>
+        <span>名</span>
+      </div>
+      <button class="primary" id="go" type="button">开始检索</button>
+
+      <dl class="meta">
+        <dt>模型</dt><dd id="model-name">OpenCLIP ViT-B/32 · NumPy · CPU</dd>
+        <dt>分数</dt><dd>余弦相似度（−1 到 1），表示相近程度，不是概率。</dd>
+      </dl>
+    </aside>
+
+    <main class="results" id="results" aria-live="polite">
+      <div class="card empty">
+        <h3>查询结果将显示在这里</h3>
+        <p>文字查询与每一行的<b>图片特征</b>比较（文搜图）；图片查询与每一行的<b>文字特征</b>比较（图搜文）。<br>
+           每次检索都会画一张分数图：一行一根柱子，最高的一行用深蓝标出。</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- 图文库页：浏览全部行，或把自己的图片和描述加进去 -->
+  <section id="view-gallery" hidden>
+    <div class="card add">
+      <div>
+        <h2>加入图文库</h2>
+        <p class="hint">新的一行会保存图片、描述和两组 512 维特征（各计算一次，约 2 秒），之后就能被检索到。</p>
+      </div>
+      <form id="add-form" class="add-form">
+        <label class="drop small" id="add-drop">
+          <input type="file" id="add-file" accept="image/*">
+          <span class="drop-title">选择图片</span>
+          <img id="add-preview" alt="" hidden>
+        </label>
+        <div class="add-fields">
+          <label class="label" for="add-caption">英文描述（caption，必填）</label>
+          <input id="add-caption" maxlength="500" required placeholder="e.g. A white cat sleeping on a sofa">
+          <label class="label" for="add-headline">标题（headline，可选）</label>
+          <input id="add-headline" maxlength="300" placeholder="e.g. My Cat at Home">
+          <button class="primary" type="submit" id="add-go">加入图文库</button>
+          <p class="message" id="add-message"></p>
+        </div>
+      </form>
+    </div>
+    <div class="gallery-head"><h3 id="gallery-title">全部行</h3></div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+    <button class="ghost" id="more" type="button" hidden>加载更多</button>
+  </section>
+
+  <footer>本机运行 · FastAPI + Uvicorn · 模型：P1 图像编码器 + P4 文本编码器（NumPy）</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

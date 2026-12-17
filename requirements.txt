@@ -1,2 +1,12 @@
+# 课程原有依赖：模型、预处理与 test.py
 numpy>=1.24
 Pillow>=10
+# 期末项目：分数图、网页与上传
+matplotlib>=3.7
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+# 只有运行 tests/ 时需要（FastAPI 的 TestClient）
+httpx>=0.27
+# 实测版本：Python 3.13.5 · numpy 2.5.5 · Pillow 13.0.0 · matplotlib 3.11.2 · fastapi 0.168.1
+#          uvicorn 0.58.0 · python-multipart 0.0.34 · httpx 0.29.0
